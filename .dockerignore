@@ -1,0 +1,38 @@
+# Kept out of the container image (and of the upload to Vercel's builder).
+
+# Secrets: settings come from Vercel's Environment Variables
+.env
+.env.*
+!.env.example
+
+# Runtime data of this machine
+storage/logs/*
+storage/backups/*
+storage/cache/*
+storage/audit/*
+storage/demo/
+uploads/documents/*
+uploads/milestones/*
+uploads/officials/*
+uploads/photos/*
+
+# Built inside the image
+vendor/
+
+# Development files
+.git/
+.vscode/
+.idea/
+node_modules/
+release/
+docs/
+diagrams.js
+package.json
+package-lock.json
+setup.bat
+database/*.png
+database/*.sql
+database/*.docx
+**/*.orig
+Thumbs.db
+.DS_Store

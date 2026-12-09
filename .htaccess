@@ -1,0 +1,68 @@
+RewriteEngine On
+
+# Send visitors to HTTPS on a live site (cPanel AutoSSL gives a free certificate). Skipped on
+# this computer (localhost) and behind a proxy that already received HTTPS (Vercel, Cloudflare).
+RewriteCond %{HTTPS} off
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
+RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$ [NC]
+RewriteCond %{HTTP_HOST} !\.(test|localhost)(:\d+)?$ [NC]
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+# No directory listings anywhere in the project
+Options -Indexes
+
+# Block sensitive files: source, configuration, data, tooling and documentation.
+# Only index.php, assets/ and uploads/ are meant to be reached from the web.
+RewriteCond %{REQUEST_URI} !/\.well-known/
+RewriteRule ^\. - [F,L]
+RewriteRule ^(app|config|database|docs|docker|routes|scripts|storage|vendor|node_modules|release|ai)(/|$) - [F,L]
+RewriteRule ^(composer\.(json|lock)|package(-lock)?\.json|diagrams\.js|setup\.bat|README\.md|Dockerfile|vercel\.json)$ - [F,L]
+RewriteCond %{REQUEST_URI} !/uploads/
+RewriteRule \.(md|sql|log|bak|ps1|bat|sh|docx?|drawio|orig)$ - [F,L]
+
+# Pre-compressed CSS/JS (built by scripts/build_assets.php): send file.min.css.gz to
+# browsers that accept gzip. Needed because mod_deflate is off by default in XAMPP.
+RewriteCond %{HTTP:Accept-Encoding} gzip
+RewriteCond %{REQUEST_FILENAME}.gz -f
+RewriteRule ^(assets/.+\.min\.(css|js))$ $1.gz [L]
+
+# Allow real files/directories through
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Route everything else to index.php
+RewriteRule ^(.*)$ index.php [QSA,L]
+
+# ---- Pre-compressed assets: correct type and encoding --------------------------------
+<FilesMatch "\.css\.gz$">
+    ForceType text/css
+</FilesMatch>
+<FilesMatch "\.js\.gz$">
+    ForceType application/javascript
+</FilesMatch>
+
+# ---- Browser caching (mod_headers; mod_expires is off by default in XAMPP) -------------
+<IfModule mod_headers.c>
+    # Basic security headers for every response
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), payment=()"
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
+
+    <FilesMatch "\.(css|js)\.gz$">
+        Header set Content-Encoding gzip
+    </FilesMatch>
+    # CSS/JS are linked with ?v=<modified time> (asset()), so a changed file gets a new URL
+    # and the old one can be cached for a year without ever going stale.
+    <FilesMatch "\.(css|js|gz)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+        Header append Vary Accept-Encoding
+    </FilesMatch>
+    # Images and fonts change rarely and are not versioned: cache for 30 days.
+    <FilesMatch "\.(png|jpe?g|gif|webp|svg|ico|woff2?|ttf)$">
+        Header set Cache-Control "public, max-age=2592000"
+    </FilesMatch>
+</IfModule>

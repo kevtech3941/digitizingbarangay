@@ -1,0 +1,19 @@
+# Never sent to Vercel by `vercel deploy` (secrets and this machine's data).
+.env
+.env.*
+!.env.example
+storage/logs/*
+storage/backups/*
+storage/cache/*
+storage/audit/*
+storage/demo/
+uploads/documents/*
+uploads/milestones/*
+uploads/officials/*
+uploads/photos/*
+vendor/
+node_modules/
+release/
+database/*.sql
+database/*.docx
+**/*.orig
